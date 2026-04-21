@@ -1,0 +1,368 @@
+{
+  "info": {
+    "name": "Workshop Booking System",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8000/api" },
+    { "key": "access_token", "value": "" },
+    { "key": "admin_token", "value": "" },
+    { "key": "workshop_id", "value": "" },
+    { "key": "booking_id", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register User",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/register/",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"testuser\", \"email\": \"test@test.com\", \"password\": \"TestPass123!\", \"first_name\": \"Test\", \"last_name\": \"User\"}"
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+                "pm.test('No password in response', () => {",
+                "  const json = pm.response.json();",
+                "  pm.expect(json).to.not.have.property('password');",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Login User",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login/",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"testuser\", \"password\": \"TestPass123!\"}"
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                "pm.test('Has access token', () => {",
+                "  const json = pm.response.json();",
+                "  pm.expect(json).to.have.property('access');",
+                "  pm.collectionVariables.set('access_token', json.access);",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Login Admin",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login/",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"admin\", \"password\": \"AdminPass123!\"}"
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                "const json = pm.response.json();",
+                "if (json.access) pm.collectionVariables.set('admin_token', json.access);"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Get My Profile",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/auth/me/",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }]
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                "pm.test('Has username field', () => {",
+                "  pm.expect(pm.response.json()).to.have.property('username');",
+                "});"
+              ]
+            }
+          }]
+        }
+      ]
+    },
+    {
+      "name": "Workshops",
+      "item": [
+        {
+          "name": "List Workshops (Public)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/workshops/"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                "pm.test('Response is array', () => {",
+                "  pm.expect(pm.response.json()).to.be.an('array');",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Create Workshop (Admin)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/workshops/",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"Python Workshop\", \"description\": \"Изучаем Django\", \"instructor\": \"Иван Иванов\", \"date\": \"2026-12-01T10:00:00Z\", \"location\": \"Zoom\", \"max_participants\": 20}"
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+                "const json = pm.response.json();",
+                "pm.collectionVariables.set('workshop_id', json.id);",
+                "pm.test('Has available_spots', () => {",
+                "  pm.expect(json).to.have.property('available_spots');",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Get Workshop Detail (Public)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/workshops/{{workshop_id}}/"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 200 OK', () => pm.response.to.have.status(200));"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Update Workshop (Admin)",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/workshops/{{workshop_id}}/",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"Python Workshop Updated\", \"max_participants\": 30}"
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 200 OK', () => pm.response.to.have.status(200));"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Create Workshop (User — should fail 403)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/workshops/",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"Test\", \"description\": \"Test\", \"instructor\": \"Test\", \"date\": \"2026-12-01T10:00:00Z\", \"location\": \"Test\", \"max_participants\": 5}"
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 403 Forbidden for regular user', () => pm.response.to.have.status(403));"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Delete Workshop (Admin)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/workshops/{{workshop_id}}/",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ]
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 204 No Content', () => pm.response.to.have.status(204));"
+              ]
+            }
+          }]
+        }
+      ]
+    },
+    {
+      "name": "Bookings",
+      "item": [
+        {
+          "name": "Create Booking",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/bookings/",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"workshop\": {{workshop_id}}}"
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+                "const json = pm.response.json();",
+                "pm.collectionVariables.set('booking_id', json.id);",
+                "pm.test('Workshop details nested', () => {",
+                "  pm.expect(json.workshop).to.be.an('object');",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Create Duplicate Booking (should fail)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/bookings/",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"workshop\": {{workshop_id}}}"
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 400 for duplicate booking', () => pm.response.to.have.status(400));"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "List My Bookings",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/bookings/",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ]
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                "pm.test('Response is array', () => {",
+                "  pm.expect(pm.response.json()).to.be.an('array');",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Get Booking Detail",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/bookings/{{booking_id}}/",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ]
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 200 OK', () => pm.response.to.have.status(200));"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Delete Booking",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/bookings/{{booking_id}}/",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ]
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 204 No Content', () => pm.response.to.have.status(204));"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "List Bookings Unauthorized (should fail)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/bookings/"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 401 Unauthorized', () => pm.response.to.have.status(401));"
+              ]
+            }
+          }]
+        }
+      ]
+    }
+  ]
+}
